@@ -1,0 +1,1 @@
+import React from 'react';export default function Header(){return <header className="site-header"><a className="brand" href="/"><span className="spider-mark">✳</span><span><b>WebSling</b><em>2026</em></span></a></header>}

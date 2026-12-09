@@ -1,0 +1,1 @@
+import React from 'react';export default function Footer(){return <footer className="site-footer"><b>ABOUT WEBSLING 2026</b><p>WebSling 2026 is a CSE-B technical symposium bringing together curious minds to code, create and compete.</p></footer>}
