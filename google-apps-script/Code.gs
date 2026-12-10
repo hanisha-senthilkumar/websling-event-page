@@ -1,93 +1,386 @@
 /*
- * Create a spreadsheet with this script attached, set SCRIPT_TOKEN in Script
- * Properties, then deploy as a Web App executing as you and accessible to
- * anyone. Flask sends the shared token in the JSON body. Never put this token
- * in React or expose the Apps Script URL as a client-side write API.
+ * WebSling 2026 - Google Apps Script Persistence Layer
+ *
+ * Deployment:
+ * 1. Create a Google Sheet and open Extensions -> Apps Script.
+ * 2. Paste this file into Code.gs and save.
+ * 3. Open Project Settings -> Script Properties and add:
+ *      Key: API_KEY
+ *      Value: <same random secret as APPS_SCRIPT_API_KEY in backend/.env>
+ * 4. Run setupSheets() once from the editor and click Allow when asked.
+ * 5. Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone).
+ *    After ANY code edit: Deploy -> Manage deployments -> Edit -> New version -> Deploy.
+ * 6. Copy the /exec URL into APPS_SCRIPT_URL in backend/.env.
  */
-const SCRIPT_TOKEN = PropertiesService.getScriptProperties().getProperty('SCRIPT_TOKEN');
+
 const SHEETS = {
-  Users: ['user_id','name','email','phone','password_hash','department','year','section','gender','created_at','updated_at'],
-  'Event Registrations': ['registration_id','event_id','event_name','team_name','team_owner_user_id',
-    'team_lead_name','team_lead_email','team_lead_phone','team_lead_department','team_lead_year','team_lead_section','team_lead_gender',
-    'member1_name','member1_email','member1_phone','member1_department','member1_year','member1_section','member1_gender',
-    'member2_name','member2_email','member2_phone','member2_department','member2_year','member2_section','member2_gender','created_at','updated_at']
+  Users: [
+    'user_id', 'name', 'email', 'phone', 'password_hash',
+    'department', 'year', 'section', 'gender', 'created_at', 'updated_at'
+  ],
+  'Event Registrations': [
+    'registration_id', 'event_id', 'event_name', 'team_name', 'team_owner_user_id',
+    'team_lead_name', 'team_lead_email', 'team_lead_phone', 'team_lead_department',
+    'team_lead_year', 'team_lead_section', 'team_lead_gender',
+    'member1_name', 'member1_email', 'member1_phone', 'member1_department',
+    'member1_year', 'member1_section', 'member1_gender',
+    'member2_name', 'member2_email', 'member2_phone', 'member2_department',
+    'member2_year', 'member2_section', 'member2_gender',
+    'created_at', 'updated_at'
+  ]
 };
-function json(data) { return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON); }
-function sheet(name) {
-  const ss=SpreadsheetApp.getActiveSpreadsheet();
-  let sh=ss.getSheetByName(name);
-  if (!sh) sh=ss.insertSheet(name);
-  const headers=SHEETS[name];
-  if (sh.getLastRow()===0) sh.appendRow(headers);
-  else {
-    const current=sh.getRange(1,1,1,Math.max(sh.getLastColumn(),headers.length)).getValues()[0];
-    if (headers.some((h,i)=>current[i]!==h)) throw new Error('Unexpected headers in '+name+'.');
+
+const PERSON_PREFIXES = ['team_lead', 'member1', 'member2'];
+
+/* ---------- helpers ---------- */
+
+function getExpectedApiKey() {
+  const props = PropertiesService.getScriptProperties();
+  return props.getProperty('API_KEY') ||
+    props.getProperty('APPS_SCRIPT_API_KEY') ||
+    props.getProperty('SCRIPT_TOKEN');
+}
+
+function respond(success, data, error) {
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      success: Boolean(success),
+      data: data === undefined ? null : data,
+      error: error || null
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+function normalizeName(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function isBlank(value) {
+  return value === undefined || value === null || String(value).trim() === '';
+}
+
+function applyTextFormat(sh, name) {
+  const headers = SHEETS[name];
+  sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@');
+}
+
+function ensureSheet(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  let created = false;
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    created = true;
+  }
+  const headers = SHEETS[name];
+  if (created || sh.getLastRow() === 0) {
+    applyTextFormat(sh, name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.setFrozenRows(1);
+  } else {
+    const current = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), headers.length)).getValues()[0];
+    const mismatch = headers.some(function (h, i) { return current[i] !== h; });
+    if (mismatch) {
+      throw new Error('Unexpected headers in sheet "' + name + '". Delete the tab or fix the header row.');
+    }
   }
   return sh;
 }
-function rows(name) {
-  const sh=sheet(name), values=sh.getDataRange().getValues(), headers=values.shift();
-  return values.filter(r=>r.some(v=>v!=='')).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i] instanceof Date?r[i].toISOString():r[i]])));
+
+// Run this once manually from the editor (Run -> setupSheets).
+function setupSheets() {
+  Object.keys(SHEETS).forEach(function (name) {
+    const sh = ensureSheet(name);
+    applyTextFormat(sh, name);
+  });
 }
-function append(name,obj) {
-  const sh=sheet(name), headers=SHEETS[name];
-  sh.appendRow(headers.map(h=>obj[h]===undefined?'':obj[h]));
+
+function rowToObject(headers, row) {
+  const obj = {};
+  for (var i = 0; i < headers.length; i++) {
+    var val = row[i];
+    obj[headers[i]] = (val instanceof Date) ? val.toISOString() : String(val === undefined || val === null ? '' : val);
+  }
+  return obj;
 }
-function locate(name,key,value) {
-  const sh=sheet(name), data=sh.getDataRange().getValues(), headers=data[0], idx=headers.indexOf(key);
-  for(let i=1;i<data.length;i++) if(String(data[i][idx])===String(value)) return {row:i+1,obj:Object.fromEntries(headers.map((h,j)=>[h,data[i][j] instanceof Date?data[i][j].toISOString():data[i][j]]))};
+
+function readAllRows(name) {
+  const sh = ensureSheet(name);
+  const values = sh.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  const headers = values.shift();
+  return values
+    .filter(function (r) { return r.some(function (v) { return v !== ''; }); })
+    .map(function (r) { return rowToObject(headers, r); });
+}
+
+function objectToRow(name, obj) {
+  return SHEETS[name].map(function (h) {
+    return obj[h] === undefined || obj[h] === null ? '' : String(obj[h]);
+  });
+}
+
+function appendObject(name, obj) {
+  const sh = ensureSheet(name);
+  const row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, SHEETS[name].length).setValues([objectToRow(name, obj)]);
+}
+
+function locateRow(name, key, value) {
+  const sh = ensureSheet(name);
+  const data = sh.getDataRange().getValues();
+  if (data.length <= 1) return null;
+  const headers = data[0];
+  const idx = headers.indexOf(key);
+  if (idx === -1) return null;
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][idx]) === String(value)) {
+      return { row: i + 1, obj: rowToObject(headers, data[i]) };
+    }
+  }
   return null;
 }
+
+function validateRegistrationShape(reg) {
+  const required = ['registration_id', 'event_id', 'event_name', 'team_name', 'team_owner_user_id'];
+  for (var i = 0; i < required.length; i++) {
+    if (isBlank(reg[required[i]])) {
+      throw new Error('Missing required field: ' + required[i] + '.');
+    }
+  }
+  const personFields = ['name', 'email', 'phone', 'department', 'year', 'section', 'gender'];
+  for (var a = 0; a < PERSON_PREFIXES.length; a++) {
+    for (var b = 0; b < personFields.length; b++) {
+      var key = PERSON_PREFIXES[a] + '_' + personFields[b];
+      if (isBlank(reg[key])) {
+        throw new Error('Missing required field: ' + key + '.');
+      }
+    }
+  }
+}
+
+function validateRegistrationDuplicates(regs, reg, excludeRegId) {
+  const seenEmails = {};
+  const seenNames = {};
+
+  for (var i = 0; i < PERSON_PREFIXES.length; i++) {
+    var prefix = PERSON_PREFIXES[i];
+    var email = normalizeEmail(reg[prefix + '_email']);
+    var name = normalizeName(reg[prefix + '_name']);
+    if (!email || !name) {
+      throw new Error('All three participants require a valid name and email.');
+    }
+    if (seenEmails[email]) {
+      throw new Error('This email is already registered for this event.');
+    }
+    if (seenNames[name]) {
+      throw new Error('This participant is already registered for this event.');
+    }
+    seenEmails[email] = true;
+    seenNames[name] = true;
+  }
+
+  for (var j = 0; j < regs.length; j++) {
+    var existing = regs[j];
+    if (String(existing.event_id) !== String(reg.event_id)) continue;
+    if (excludeRegId && String(existing.registration_id) === String(excludeRegId)) continue;
+
+    if (!excludeRegId && String(existing.team_owner_user_id) === String(reg.team_owner_user_id)) {
+      throw new Error('You have already registered a team for this event.');
+    }
+
+    for (var k = 0; k < PERSON_PREFIXES.length; k++) {
+      var p = PERSON_PREFIXES[k];
+      var oldEmail = normalizeEmail(existing[p + '_email']);
+      var oldName = normalizeName(existing[p + '_name']);
+      if (oldEmail && seenEmails[oldEmail]) {
+        throw new Error('This email is already registered for this event.');
+      }
+      if (oldName && seenNames[oldName]) {
+        throw new Error('This participant is already registered for this event.');
+      }
+    }
+  }
+}
+
+/* ---------- web app entry points ---------- */
+
+function doGet() {
+  return respond(true, { status: 'ok', service: 'WebSling 2026 Apps Script' });
+}
+
 function doPost(e) {
-  const lock=LockService.getScriptLock();
+  const lock = LockService.getScriptLock();
+  var hasLock = false;
   try {
-    const req=JSON.parse((e.postData&&e.postData.contents)||'{}');
-    if(!SCRIPT_TOKEN || req.token!==SCRIPT_TOKEN) return json({ok:false,error:'Unauthorized.'});
-    const p=req.payload||{}, action=req.action;
-    if(action==='getUserByEmail') {
-      const u=rows('Users').find(x=>String(x.email).toLowerCase()===String(p.email).toLowerCase());
-      return json({ok:true,data:u||null});
+    if (!e || !e.postData || !e.postData.contents) {
+      return respond(false, null, 'Empty request body.');
     }
-    if(action==='getUserById') return json({ok:true,data:(locate('Users','user_id',p.user_id)||{}).obj||null});
-    if(action==='getRegistration') return json({ok:true,data:(locate('Event Registrations','registration_id',p.registration_id)||{}).obj||null});
-    if(action==='getRegistrationsByEvent') return json({ok:true,data:rows('Event Registrations').filter(x=>x.event_id===p.event_id)});
-    if(action==='getRegistrationsByOwner') return json({ok:true,data:rows('Event Registrations').filter(x=>x.team_owner_user_id===p.owner_id)});
-    if(action==='createUser') {
-      lock.waitLock(15000);
-      if(rows('Users').some(x=>String(x.email).toLowerCase()===String(p.user.email).toLowerCase())) throw new Error('Email is already registered.');
-      append('Users',p.user); return json({ok:true,data:true});
+
+    var req;
+    try {
+      req = JSON.parse(e.postData.contents);
+    } catch (parseErr) {
+      return respond(false, null, 'Request body must be valid JSON.');
     }
-    if(action==='createRegistration') {
-      lock.waitLock(20000);
-      const regs=rows('Event Registrations'), r=p.registration;
-      if(regs.some(x=>x.registration_id===r.registration_id)) throw new Error('Registration already exists.');
-      const people=[['team_lead'],['member1'],['member2']].map(a=>a[0]);
-      const emails=people.map(k=>String(r[k+'_email']).toLowerCase());
-      const names=people.map(k=>String(r[k+'_name']).trim().toLowerCase().replace(/\s+/g,' '));
-      for(const old of regs.filter(x=>x.event_id===r.event_id)) {
-        for(const k of people) {
-          if(emails.includes(String(old[k+'_email']).toLowerCase())) throw new Error('This email is already registered for this event.');
-          if(names.includes(String(old[k+'_name']).trim().toLowerCase().replace(/\s+/g,' '))) throw new Error('This participant name is already registered for this event.');
-        }
+    if (!req || typeof req !== 'object' || typeof req.action !== 'string') {
+      return respond(false, null, 'Invalid request payload.');
+    }
+
+    const expectedKey = getExpectedApiKey();
+    const suppliedKey = req.api_key || req.token;
+    if (!expectedKey || suppliedKey !== expectedKey) {
+      return respond(false, null, 'Unauthorized.');
+    }
+
+    const action = req.action;
+    const p = (req.payload && typeof req.payload === 'object') ? req.payload : {};
+
+    if (action === 'ping') {
+      return respond(true, { pong: true, timestamp: new Date().toISOString() });
+    }
+
+    if (action === 'getUserByEmail') {
+      if (!p.email) return respond(false, null, 'Email is required.');
+      const target = normalizeEmail(p.email);
+      const user = readAllRows('Users').find(function (u) {
+        return normalizeEmail(u.email) === target;
+      });
+      return respond(true, user || null);
+    }
+
+    if (action === 'getUserById') {
+      if (!p.user_id) return respond(false, null, 'user_id is required.');
+      const foundUser = locateRow('Users', 'user_id', p.user_id);
+      return respond(true, foundUser ? foundUser.obj : null);
+    }
+
+    if (action === 'createUser') {
+      if (!p.user || typeof p.user !== 'object' || !p.user.user_id || !p.user.email || !p.user.password_hash) {
+        return respond(false, null, 'Valid user object is required.');
       }
-      append('Event Registrations',r); return json({ok:true,data:true});
-    }
-    if(action==='updateRegistration') {
       lock.waitLock(20000);
-      const sh=sheet('Event Registrations'), found=locate('Event Registrations','registration_id',p.registration.registration_id);
-      if(!found) throw new Error('Registration not found.');
-      const regs=rows('Event Registrations'), r=p.registration, keys=['team_lead','member1','member2'];
-      const emails=keys.map(k=>String(r[k+'_email']).toLowerCase());
-      const names=keys.map(k=>String(r[k+'_name']).trim().toLowerCase().replace(/\s+/g,' '));
-      for(const old of regs.filter(x=>x.event_id===r.event_id && x.registration_id!==r.registration_id)) for(const k of keys) {
-        if(emails.includes(String(old[k+'_email']).toLowerCase())) throw new Error('This email is already registered for this event.');
-        if(names.includes(String(old[k+'_name']).trim().toLowerCase().replace(/\s+/g,' '))) throw new Error('This participant name is already registered for this event.');
+      hasLock = true;
+      const newEmail = normalizeEmail(p.user.email);
+      const users = readAllRows('Users');
+      if (users.some(function (u) { return normalizeEmail(u.email) === newEmail; })) {
+        return respond(false, null, 'Email is already registered.');
       }
-      const headers=SHEETS['Event Registrations'];
-      sh.getRange(found.row,1,1,headers.length).setValues([headers.map(h=>r[h]===undefined?'':r[h])]);
-      return json({ok:true,data:true});
+      if (users.some(function (u) { return String(u.user_id) === String(p.user.user_id); })) {
+        return respond(false, null, 'User already exists.');
+      }
+      const nowUser = new Date().toISOString();
+      const userRecord = Object.assign({}, p.user, {
+        email: newEmail,
+        created_at: p.user.created_at || nowUser,
+        updated_at: p.user.updated_at || nowUser
+      });
+      appendObject('Users', userRecord);
+      return respond(true, userRecord);
     }
-    throw new Error('Unknown action: '+action);
-  } catch(err) { return json({ok:false,error:String(err.message||err)}); }
-  finally { try { lock.releaseLock(); } catch(ignore) {} }
+
+    if (action === 'getRegistration') {
+      if (!p.registration_id) return respond(false, null, 'registration_id is required.');
+      const foundReg = locateRow('Event Registrations', 'registration_id', p.registration_id);
+      return respond(true, foundReg ? foundReg.obj : null);
+    }
+
+    if (action === 'getRegistrationsByEvent') {
+      if (!p.event_id) return respond(false, null, 'event_id is required.');
+      const byEvent = readAllRows('Event Registrations').filter(function (r) {
+        return String(r.event_id) === String(p.event_id);
+      });
+      return respond(true, byEvent);
+    }
+
+    if (action === 'getRegistrationsByOwner') {
+      if (!p.owner_id) return respond(false, null, 'owner_id is required.');
+      const byOwner = readAllRows('Event Registrations').filter(function (r) {
+        return String(r.team_owner_user_id) === String(p.owner_id);
+      });
+      return respond(true, byOwner);
+    }
+
+    if (action === 'verifyOwnership') {
+      if (!p.registration_id || !p.owner_id) {
+        return respond(false, null, 'registration_id and owner_id are required.');
+      }
+      const target = locateRow('Event Registrations', 'registration_id', p.registration_id);
+      if (!target) return respond(true, { exists: false, is_owner: false, registration: null });
+      const isOwner = String(target.obj.team_owner_user_id) === String(p.owner_id);
+      return respond(true, {
+        exists: true,
+        is_owner: isOwner,
+        registration: isOwner ? target.obj : null
+      });
+    }
+
+    if (action === 'createRegistration') {
+      if (!p.registration || typeof p.registration !== 'object') {
+        return respond(false, null, 'Valid registration object is required.');
+      }
+      validateRegistrationShape(p.registration);
+      lock.waitLock(20000);
+      hasLock = true;
+      const regs = readAllRows('Event Registrations');
+      const r = p.registration;
+      if (regs.some(function (x) { return String(x.registration_id) === String(r.registration_id); })) {
+        return respond(false, null, 'Registration already exists.');
+      }
+      validateRegistrationDuplicates(regs, r, null);
+      const nowReg = new Date().toISOString();
+      const record = Object.assign({}, r, {
+        created_at: r.created_at || nowReg,
+        updated_at: r.updated_at || nowReg
+      });
+      appendObject('Event Registrations', record);
+      return respond(true, record);
+    }
+
+    if (action === 'updateRegistration') {
+      if (!p.registration || typeof p.registration !== 'object') {
+        return respond(false, null, 'Valid registration object is required.');
+      }
+      validateRegistrationShape(p.registration);
+      lock.waitLock(20000);
+      hasLock = true;
+      const sh = ensureSheet('Event Registrations');
+      const existing = locateRow('Event Registrations', 'registration_id', p.registration.registration_id);
+      if (!existing) {
+        return respond(false, null, 'Team not found.');
+      }
+      if (String(existing.obj.team_owner_user_id) !== String(p.registration.team_owner_user_id)) {
+        return respond(false, null, 'You are not authorized to edit this team.');
+      }
+      if (String(existing.obj.event_id) !== String(p.registration.event_id)) {
+        return respond(false, null, 'Event cannot be changed.');
+      }
+      const allRegs = readAllRows('Event Registrations');
+      validateRegistrationDuplicates(allRegs, p.registration, p.registration.registration_id);
+      const nowUpdate = new Date().toISOString();
+      const updated = Object.assign({}, existing.obj, p.registration, {
+        registration_id: existing.obj.registration_id,
+        event_id: existing.obj.event_id,
+        event_name: existing.obj.event_name,
+        team_owner_user_id: existing.obj.team_owner_user_id,
+        created_at: existing.obj.created_at || nowUpdate,
+        updated_at: nowUpdate
+      });
+      sh.getRange(existing.row, 1, 1, SHEETS['Event Registrations'].length)
+        .setValues([objectToRow('Event Registrations', updated)]);
+      return respond(true, updated);
+    }
+
+    return respond(false, null, 'Unknown action: ' + action);
+  } catch (err) {
+    return respond(false, null, String(err && err.message ? err.message : err));
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (ignore) {}
+    }
+  }
 }
