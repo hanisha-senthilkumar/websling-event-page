@@ -50,8 +50,7 @@ EVENTS = [
         "timing": COMMON_SCHEDULE["timing"],
         "venue": COMMON_SCHEDULE["venue"],
         "coordinators": [
-            # PLACEHOLDER: Hanisha S phone number was incomplete; replace once confirmed
-            {"name": "Hanisha S", "phone": "+91 XXXXX XXXXX (to be confirmed)", "tel": ""},
+            {"name": "Hanisha S", "phone": "+91 93456 11323", "tel": "+919345611323"},
             {"name": "Lingeswaran D", "phone": "+91 73390 93987", "tel": "+917339093987"},
         ],
         "whatsapp_url": "https://chat.whatsapp.com/DrFdMElK8905jGMb6NlJLS?s=cl&p=a&mlu=4&ilr=4&iam=2",
