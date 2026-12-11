@@ -41,13 +41,28 @@ class GoogleSheetsClient:
     """HTTP client talking to the deployed Google Apps Script Web App."""
 
     def __init__(self):
-        self._session = requests.Session()
-        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
-        self._session.mount("https://", adapter)
-        self._session.mount("http://", adapter)
-        self._session.headers.update({"Connection": "keep-alive"})
+        self._session_lock = RLock()
+        self._session = self._create_session()
         self._cache_lock = RLock()
         self._cache = {}
+
+    @staticmethod
+    def _create_session() -> requests.Session:
+        session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
+        session.mount("https://", adapter)
+        session.mount("http://", adapter)
+        session.headers.update({"Connection": "keep-alive"})
+        return session
+
+    def _reset_session(self):
+        with self._session_lock:
+            old = self._session
+            self._session = self._create_session()
+            try:
+                old.close()
+            except Exception:
+                pass
 
     def _cache_get(self, key: tuple):
         now = time.monotonic()
@@ -87,29 +102,48 @@ class GoogleSheetsClient:
             raise SheetsError("Database connection is not configured.", status_code=500)
 
         started = time.perf_counter()
-        try:
-            response = self._session.post(
-                url,
-                json={"api_key": api_key, "action": action, "payload": payload},
-                timeout=30,
-                allow_redirects=True,
-            )
-        except requests.Timeout as exc:
-            elapsed_ms = (time.perf_counter() - started) * 1000.0
-            self._record_perf(1, elapsed_ms)
-            logger.error("Apps Script request timed out during action '%s' (%.1f ms).", action, elapsed_ms)
-            raise SheetsError(
-                "Registration database request timed out. Please try again.",
-                status_code=504,
-            ) from exc
-        except requests.RequestException as exc:
-            elapsed_ms = (time.perf_counter() - started) * 1000.0
-            self._record_perf(1, elapsed_ms)
-            logger.error("Apps Script network error during action '%s' (%.1f ms): %s", action, elapsed_ms, type(exc).__name__)
-            raise SheetsError(
-                "Unable to reach the registration database. Please try again.",
-                status_code=502,
-            ) from exc
+        response = None
+        for attempt in range(2):
+            try:
+                with self._session_lock:
+                    sess = self._session
+                response = sess.post(
+                    url,
+                    json={"api_key": api_key, "action": action, "payload": payload},
+                    timeout=30,
+                    allow_redirects=True,
+                )
+                break
+            except requests.Timeout as exc:
+                elapsed_ms = (time.perf_counter() - started) * 1000.0
+                self._record_perf(1, elapsed_ms)
+                logger.error("Apps Script request timed out during action '%s' (%.1f ms).", action, elapsed_ms)
+                raise SheetsError(
+                    "Registration database request timed out. Please try again.",
+                    status_code=504,
+                ) from exc
+            except requests.ConnectionError as exc:
+                self._reset_session()
+                # Retry once on stale pooled keep-alive disconnect (safe for reads/idempotent ops;
+                # Apps Script also guards duplicate creates under LockService if a write did land).
+                if attempt == 0:
+                    logger.warning("Apps Script connection reset during '%s'; retrying with fresh session.", action)
+                    continue
+                elapsed_ms = (time.perf_counter() - started) * 1000.0
+                self._record_perf(1, elapsed_ms)
+                logger.error("Apps Script network error during action '%s' (%.1f ms): %s", action, elapsed_ms, type(exc).__name__)
+                raise SheetsError(
+                    "Unable to reach the registration database. Please try again.",
+                    status_code=502,
+                ) from exc
+            except requests.RequestException as exc:
+                elapsed_ms = (time.perf_counter() - started) * 1000.0
+                self._record_perf(1, elapsed_ms)
+                logger.error("Apps Script network error during action '%s' (%.1f ms): %s", action, elapsed_ms, type(exc).__name__)
+                raise SheetsError(
+                    "Unable to reach the registration database. Please try again.",
+                    status_code=502,
+                ) from exc
 
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         self._record_perf(1, elapsed_ms)
