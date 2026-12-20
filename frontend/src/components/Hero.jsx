@@ -8,7 +8,7 @@ export default function Hero({ onRegisterClick, onLoginClick }) {
   function scrollDown() {
     const target = document.getElementById('symposium-overview');
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -16,25 +16,26 @@ export default function Hero({ onRegisterClick, onLoginClick }) {
     <section className="hero" aria-label="WebSling 2026 Hero">
       <SkylineBackground />
 
-      {/* Top-left small WebSling 2026 logo inside dark corner curve (no nav links) */}
+      {/* Top-left KSR College of Engineering brand mark inside dark corner curve */}
       <div className="hero-top-brand">
-        <a href="/" className="brand brand-corner" aria-label="WebSling 2026 Home">
+        <a href="/" className="brand brand-corner" aria-label="KSR College of Engineering — WebSling 2026 Home">
           <span className="hex-spider-badge" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="14" r="3.4" fill="#111115" />
-              <circle cx="12" cy="9" r="2.2" fill="#111115" />
-              <path d="M11 12.6H13L12 14L13 15.4H11L12 14L11 12.6Z" fill="#c8102e" />
-              <path d="M9 10L5 7M9 12L4 12M9 14L5 17M15 10L19 7M15 12L20 12M15 14L19 17" stroke="#111115" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
+            <img
+              src="/cursors/spider-emblem-dark.svg"
+              alt=""
+              width="25"
+              height="25"
+              className="spider-emblem-img"
+            />
           </span>
           <span className="brand-corner-text">
-            <b>WebSling</b>
-            <em>2026</em>
+            <b>KSR</b>
+            <em>COLLEGE OF ENGINEERING</em>
           </span>
         </a>
       </div>
 
-      {/* Swinging spider hanging in top-right web corner */}
+      {/* Swinging crimson spider hanging in top-right moonlit web corner */}
       <SwingingSpider
         className="spider-corner"
         duration="5.2s"
@@ -42,6 +43,7 @@ export default function Hero({ onRegisterClick, onLoginClick }) {
         baseLength={58}
         stretch={38}
         size={48}
+        variant="red"
       />
 
       <div className="hero-content">
@@ -49,7 +51,7 @@ export default function Hero({ onRegisterClick, onLoginClick }) {
           <svg className="eyebrow-spark" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M8 1L9.8 6.2L15 8L9.8 9.8L8 15L6.2 9.8L1 8L6.2 6.2L8 1Z" fill="#c8102e" />
           </svg>
-          <span>CSE-B presents</span>
+          <span>III CSE-B presents</span>
         </span>
 
         <AnimatedTitle />

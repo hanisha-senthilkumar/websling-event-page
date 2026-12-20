@@ -19,18 +19,18 @@ export default function AnimatedTitle() {
             <path
               className="swoosh-path-black"
               d="M552 24C658 10 726 14 726 34C726 60 626 96 502 120"
-              stroke="#0d0d11"
+              stroke="#eef6ff"
               strokeWidth="6"
               strokeLinecap="round"
             />
             <path
               className="swoosh-path-crimson"
               d="M44 114C14 142 54 166 208 162C414 156 654 100 714 44C726 32 700 18 572 26"
-              stroke="#c8102e"
+              stroke="#ff2247"
               strokeWidth="6.5"
               strokeLinecap="round"
             />
-            <circle cx="52" cy="110" r="4.5" fill="#c8102e" />
+            <circle cx="52" cy="110" r="4.5" fill="#ff2247" />
           </svg>
 
           <span className="title-word">

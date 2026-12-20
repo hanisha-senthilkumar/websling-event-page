@@ -28,16 +28,29 @@ export default function EventCard({ event, statusLoading = false }) {
   return (
     <div className={`event-card-float ${floatClass}`}>
       <article className={`event-card ${isBlackTheme ? 'event-card-dark-accent' : ''}`}>
-        {/* Subtle web watermark in top-right */}
-        <svg className="card-web-watermark" viewBox="0 0 140 140" fill="none" aria-hidden="true">
-          <g stroke="#111115" strokeOpacity="0.08" strokeWidth="1">
-            <line x1="140" y1="0" x2="20" y2="38" />
-            <line x1="140" y1="0" x2="55" y2="95" />
-            <line x1="140" y1="0" x2="108" y2="128" />
-            <path d="M98 0C96 28 112 48 140 54" />
-            <path d="M58 0C56 50 86 84 140 94" />
+        {/* Subtle radial web watermark in top-right */}
+        <svg className="card-web-watermark" viewBox="0 0 150 150" fill="none" aria-hidden="true">
+          <g stroke={isBlackTheme ? '#111115' : '#e01b3d'} strokeOpacity={isBlackTheme ? '0.11' : '0.14'} strokeWidth="1.2">
+            <line x1="150" y1="0" x2="10" y2="30" />
+            <line x1="150" y1="0" x2="36" y2="86" />
+            <line x1="150" y1="0" x2="86" y2="128" />
+            <line x1="150" y1="0" x2="132" y2="146" />
+            <path d="M110 0C106 28 122 46 150 52" />
+            <path d="M70 0C66 48 96 82 150 92" />
+            <path d="M32 0C28 68 72 118 150 130" />
           </g>
         </svg>
+
+        {event.id === 'zero-shot' && (
+          <img
+            src="/cursors/spider-emblem-dark.svg"
+            alt=""
+            width="34"
+            height="34"
+            className="card-corner-spider spider-emblem-img"
+            aria-hidden="true"
+          />
+        )}
 
         <span className="corner-triangle corner-tr" aria-hidden="true" />
         <span className="corner-triangle corner-bl" aria-hidden="true" />

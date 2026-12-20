@@ -6,14 +6,13 @@ export default function Header({ user, onLogout, loggingOut = false }) {
     <header className="dash-topbar">
       <Link className="brand brand-light" to="/events" aria-label="WebSling 2026 Events">
         <span className="spider-mark-badge" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 3V21M5 7L19 17M19 7L5 17"
-              stroke="#c8102e"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-          </svg>
+          <img
+            src="/cursors/spider-emblem-dark.svg"
+            alt=""
+            width="24"
+            height="24"
+            className="spider-emblem-img"
+          />
         </span>
         <span className="brand-text">
           <b>WebSling</b>
