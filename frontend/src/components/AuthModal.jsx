@@ -148,33 +148,56 @@ export default function AuthModal({ isOpen, mode = 'login', onModeChange, onClos
           ×
         </button>
 
-        <div className="modal-brand-icon" aria-hidden="true">
-          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-            <circle cx="18" cy="18" r="17" fill="#fff0f2" stroke="#ffd1d9" />
-            <path
-              d="M18 8V28M9.5 13L26.5 23M26.5 13L9.5 23"
-              stroke="#c8102e"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
+        {/* Subtle crimson corner spiderwebs matching portal card design */}
+        <svg className="auth-web-deco auth-web-tl" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+          <g stroke="#e01b3d" strokeWidth="2.2" strokeLinecap="round">
+            <line x1="0" y1="0" x2="250" y2="38" />
+            <line x1="0" y1="0" x2="222" y2="112" />
+            <line x1="0" y1="0" x2="170" y2="176" />
+            <line x1="0" y1="0" x2="104" y2="226" />
+            <line x1="0" y1="0" x2="34" y2="252" />
+            <path d="M58 9 Q48 34 26 48 Q16 56 8 58" />
+            <path d="M112 17 Q96 64 56 96 Q34 112 15 114" />
+            <path d="M168 26 Q142 96 86 142 Q52 168 22 172" />
+            <path d="M222 34 Q188 128 118 186 Q72 222 28 228" />
+          </g>
+        </svg>
+        <svg className="auth-web-deco auth-web-br" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+          <g stroke="#e01b3d" strokeWidth="1.9" strokeLinecap="round" strokeOpacity="0.85">
+            <line x1="220" y1="220" x2="20" y2="188" />
+            <line x1="220" y1="220" x2="54" y2="122" />
+            <line x1="220" y1="220" x2="106" y2="66" />
+            <line x1="220" y1="220" x2="162" y2="24" />
+            <path d="M160 211 Q166 184 190 162 Q204 148 214 142" />
+            <path d="M108 202 Q122 154 156 116 Q184 86 206 72" />
+            <path d="M56 194 Q78 126 126 74 Q162 36 198 18" />
+          </g>
+        </svg>
 
-        <span className="modal-eyebrow">YOUR TEAM STARTS HERE</span>
-        <h2 id="auth-modal-title" className="modal-heading">
-          Welcome to <span>WebSling.</span>
-        </h2>
+        <div className="modal-header-row">
+          <div className="modal-hex-badge" aria-hidden="true">
+            <img
+              src="/cursors/spider-emblem-dark.svg"
+              alt=""
+              width="34"
+              height="34"
+              className="spider-emblem-img"
+            />
+          </div>
+          <div className="modal-header-copy">
+            <span className="modal-eyebrow">WEBSLING 2026 PORTAL</span>
+            <h2 id="auth-modal-title" className="modal-heading">
+              {isRegister ? 'Create Account' : 'Welcome Back'}
+            </h2>
+          </div>
+        </div>
+        <p className="modal-subtitle">
+          {isRegister
+            ? 'Create your student account to explore events and register your 3-member squad.'
+            : 'Sign in with your student account to enter the WebSling arena and register your squad.'}
+        </p>
 
         <div className="pill-tabs" role="tablist" aria-label="Authentication mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isRegister}
-            className={`pill-tab ${!isRegister ? 'active' : ''}`}
-            onClick={() => handleTabSwitch('login')}
-          >
-            Log in
-          </button>
           <button
             type="button"
             role="tab"
@@ -182,7 +205,16 @@ export default function AuthModal({ isOpen, mode = 'login', onModeChange, onClos
             className={`pill-tab ${isRegister ? 'active' : ''}`}
             onClick={() => handleTabSwitch('register')}
           >
-            Create account
+            Sign Up
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isRegister}
+            className={`pill-tab ${!isRegister ? 'active' : ''}`}
+            onClick={() => handleTabSwitch('login')}
+          >
+            Log In
           </button>
         </div>
 
@@ -269,6 +301,10 @@ export default function AuthModal({ isOpen, mode = 'login', onModeChange, onClos
             )}
           </button>
         </form>
+
+        <p className="modal-footer-meta">
+          I Year • Zero Shot &nbsp;|&nbsp; II Year • Spec Telepathy &nbsp;|&nbsp; III Year • Auto Ops
+        </p>
       </div>
     </div>
   );
