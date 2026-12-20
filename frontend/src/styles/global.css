@@ -1012,11 +1012,13 @@ select {
   position: relative;
   overflow: hidden;
   height: 100%;
-  border: 1.5px solid #e69aa7;
-  border-radius: 22px;
+  border: 2px solid var(--crimson);
+  border-radius: 20px;
   padding: 22px 24px 24px;
   background: #ffffff;
-  box-shadow: 0 14px 32px rgba(17, 17, 21, 0.08);
+  box-shadow:
+    0 10px 26px rgba(200, 16, 46, 0.11),
+    0 3px 10px rgba(17, 17, 21, 0.05);
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   display: flex;
   flex-direction: column;
@@ -1024,13 +1026,15 @@ select {
 }
 
 .event-card-dark-accent {
-  border-color: #d68593;
+  border-color: var(--crimson);
 }
 
 .event-card:hover {
-  transform: translateY(-8px);
+  transform: translateY(-6px);
   border-color: var(--crimson);
-  box-shadow: 0 22px 44px rgba(200, 16, 46, 0.16);
+  box-shadow:
+    0 16px 34px rgba(200, 16, 46, 0.16),
+    0 6px 14px rgba(17, 17, 21, 0.07);
 }
 
 .card-web-watermark {
@@ -1050,31 +1054,31 @@ select {
 .corner-tr {
   top: 0;
   right: 0;
-  width: 58px;
-  height: 58px;
-  background: var(--crimson);
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(225deg, #c8102e 0 46%, #f8d7de 46% 52%, transparent 52%);
   clip-path: polygon(0 0, 100% 0, 100% 100%);
-  opacity: 0.85;
+  opacity: 0.95;
 }
 
 .event-card-dark-accent .corner-tr {
-  background: linear-gradient(135deg, #111115 62%, var(--crimson) 62%);
-  opacity: 0.92;
+  background: linear-gradient(225deg, #15151b 0 42%, #c8102e 42% 52%, transparent 52%);
+  opacity: 0.96;
 }
 
 .corner-bl {
   bottom: 0;
   left: 0;
-  width: 48px;
-  height: 48px;
-  background: var(--crimson);
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(45deg, #c8102e 0 46%, #f8d7de 46% 52%, transparent 52%);
   clip-path: polygon(0 0, 0 100%, 100% 100%);
-  opacity: 0.82;
+  opacity: 0.95;
 }
 
 .event-card-dark-accent .corner-bl {
-  background: linear-gradient(315deg, #111115 62%, var(--crimson) 62%);
-  opacity: 0.9;
+  background: linear-gradient(45deg, #15151b 0 42%, #c8102e 42% 52%, transparent 52%);
+  opacity: 0.96;
 }
 
 .event-category {

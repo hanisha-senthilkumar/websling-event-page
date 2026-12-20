@@ -43,7 +43,7 @@ EVENTS = [
     },
     {
         "id": "auto-ops",
-        "category": "03 • Auto Ops",
+        "category": "03 • Third Year",
         "name": "AUTO OPS",
         "description": "Pick an algorithm and build your own ML solution.",
         "date": COMMON_SCHEDULE["date"],
