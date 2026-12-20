@@ -116,14 +116,28 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await api.post('/auth/logout');
-    clearCsrfToken();
-    eventsPromiseRef.current = null;
-    userRef.current = null;
-    setUser(null);
-    setEvents(buildDefaultEvents());
-    setEventsLoaded(false);
-    setEventsLoading(false);
+    try {
+      await api.post('/auth/logout');
+    } catch (err) {
+      if (err?.isNetworkError) {
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          await api.post('/auth/logout');
+        } catch {
+          // Proceed with local session cleanup so transient network hiccups never trap the user.
+        }
+      } else if (err?.status !== 401) {
+        throw err;
+      }
+    } finally {
+      clearCsrfToken();
+      eventsPromiseRef.current = null;
+      userRef.current = null;
+      setUser(null);
+      setEvents(buildDefaultEvents());
+      setEventsLoaded(false);
+      setEventsLoading(false);
+    }
   }, []);
 
   return (

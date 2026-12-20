@@ -861,7 +861,7 @@ select {
 /* Toasts */
 .toast-viewport {
   position: fixed;
-  top: 18px;
+  top: 84px;
   right: 18px;
   z-index: 120;
   display: flex;

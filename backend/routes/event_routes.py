@@ -59,7 +59,7 @@ def _handle_sheets_write_error(exc: SheetsError):
         return fail(msg, 403)
     if "not found" in lowered:
         return fail(msg, 404)
-    return fail(msg, 503)
+    return fail(msg, getattr(exc, "status_code", 503) or 503)
 
 
 @events_bp.get("")

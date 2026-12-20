@@ -73,13 +73,13 @@ api.interceptors.response.use(
       return api.request(error.config);
     }
 
-    // Treat connection failure or Vite proxy 500/502/503/504 non-JSON errors as server unreachable
+    // Treat connection failure or proxy/gateway 500/502/503/504 non-JSON errors as server unreachable
     const isServerUnreachable =
       !error.response ||
       (!isJsonObject && [500, 502, 503, 504].includes(status));
 
     if (isServerUnreachable) {
-      if (typeof serverDownCallback === 'function') {
+      if (error.config?.notifyOnServerDown && typeof serverDownCallback === 'function') {
         serverDownCallback('Cannot reach the server. Please try again.');
       }
       return Promise.reject({

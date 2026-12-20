@@ -28,6 +28,8 @@ def _classify_upstream_error(message: str) -> int:
         return 403
     if "not found" in lowered:
         return 404
+    if "could not obtain lock" in lowered or "server is busy" in lowered or "too many times" in lowered:
+        return 503
     if "required" in lowered or "valid" in lowered:
         return 400
     return 502
@@ -185,6 +187,11 @@ class GoogleSheetsClient:
                 raise SheetsError(
                     "Server authentication with registration database failed.",
                     status_code=500,
+                )
+            if "could not obtain lock" in upstream_err.lower() or "too many times" in upstream_err.lower():
+                raise SheetsError(
+                    "High traffic right now. Please wait a few seconds and try again.",
+                    status_code=503,
                 )
             raise SheetsError(upstream_err, status_code=_classify_upstream_error(upstream_err))
 

@@ -373,9 +373,13 @@ export default function TeamRegistrationPage({ user: userProp, onLogout: onLogou
       <Header
         user={user}
         onLogout={async () => {
-          await onLogout();
-          toast.success('Logged out successfully.');
-          navigate('/', { replace: true });
+          try {
+            await onLogout();
+            toast.success('Logged out successfully.');
+            navigate('/', { replace: true });
+          } catch (err) {
+            toast.error(messageOf(err));
+          }
         }}
       />
 
