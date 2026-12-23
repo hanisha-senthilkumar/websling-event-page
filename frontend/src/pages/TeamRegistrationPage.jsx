@@ -246,6 +246,12 @@ export default function TeamRegistrationPage({ user: userProp, onLogout: onLogou
       return;
     }
 
+    if (eventMeta.comingSoon) {
+      toast.info(`${eventMeta.name} details will be announced soon.`);
+      navigate('/events', { replace: true });
+      return;
+    }
+
     if (knownUnregistered) {
       setExisting(null);
       setLead((prev) => ({ ...prev, email: user?.email || prev.email }));

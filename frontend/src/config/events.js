@@ -14,10 +14,8 @@ export const EVENTS_CONFIG = [
     id: 'zero-shot',
     category: '01 • First Year',
     name: 'ZERO SHOT',
-    description: 'Turn your ideas into powerful AI dashboards with the perfect prompt!',
-    date: COMMON_SCHEDULE.date,
-    timing: COMMON_SCHEDULE.timing,
-    venue: COMMON_SCHEDULE.venue,
+    comingSoon: true,
+    announcement: 'Will be announced soon.',
   },
   {
     id: 'spec-telepathy',

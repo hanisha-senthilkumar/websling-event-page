@@ -128,6 +128,8 @@ def create_registration(event_id: str):
     event = get_event_by_id(event_id)
     if not event:
         return fail("Event not found.", 404)
+    if event.get("coming_soon"):
+        return fail("Registration for ZERO SHOT will be announced soon.", 403)
 
     user_id = session["user_id"]
     user_email = _resolve_session_email(user_id)
@@ -172,6 +174,8 @@ def update_registration(event_id: str, registration_id: str):
     event = get_event_by_id(event_id)
     if not event:
         return fail("Event not found.", 404)
+    if event.get("coming_soon"):
+        return fail("Registration for ZERO SHOT will be announced soon.", 403)
 
     user_id = session["user_id"]
     user_email = _resolve_session_email(user_id)
@@ -224,6 +228,8 @@ def get_whatsapp_link(event_id: str):
     event = get_event_by_id(event_id)
     if not event:
         return fail("Event not found.", 404)
+    if event.get("coming_soon"):
+        return fail("Registration for ZERO SHOT will be announced soon.", 403)
 
     mine = sheets.get_registrations_by_owner(session["user_id"]) or []
     if not any(r.get("event_id") == event_id for r in mine):
