@@ -68,6 +68,13 @@ function applyTextFormat(sh, name) {
   sh.getRange(1, 1, sh.getMaxRows(), headers.length).setNumberFormat('@');
 }
 
+function getSheetHeaders(sh, name) {
+  const expected = SHEETS[name];
+  const width = Math.max(sh.getLastColumn(), expected.length);
+  const raw = sh.getRange(1, 1, 1, width).getValues()[0];
+  return raw.map(function (c) { return String(c === undefined || c === null ? '' : c).trim(); });
+}
+
 function ensureSheet(name) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
@@ -76,16 +83,18 @@ function ensureSheet(name) {
     sh = ss.insertSheet(name);
     created = true;
   }
-  const headers = SHEETS[name];
+  const expected = SHEETS[name];
   if (created || sh.getLastRow() === 0) {
     applyTextFormat(sh, name);
-    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange(1, 1, 1, expected.length).setValues([expected]);
     sh.setFrozenRows(1);
   } else {
-    const current = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), headers.length)).getValues()[0];
-    const mismatch = headers.some(function (h, i) { return current[i] !== h; });
-    if (mismatch) {
-      throw new Error('Unexpected headers in sheet "' + name + '". Delete the tab or fix the header row.');
+    const current = getSheetHeaders(sh, name);
+    const missing = expected.filter(function (h) { return current.indexOf(h) === -1; });
+    if (missing.length > 0) {
+      throw new Error(
+        'Unexpected headers in sheet "' + name + '": missing [' + missing.join(', ') + ']. Fix Row 1 headers without deleting data.'
+      );
     }
   }
   return sh;
@@ -102,8 +111,10 @@ function setupSheets() {
 function rowToObject(headers, row) {
   const obj = {};
   for (var i = 0; i < headers.length; i++) {
+    var key = String(headers[i] || '').trim();
+    if (!key) continue;
     var val = row[i];
-    obj[headers[i]] = (val instanceof Date) ? val.toISOString() : String(val === undefined || val === null ? '' : val);
+    obj[key] = (val instanceof Date) ? val.toISOString() : String(val === undefined || val === null ? '' : val);
   }
   return obj;
 }
@@ -112,34 +123,42 @@ function readAllRows(name) {
   const sh = ensureSheet(name);
   const values = sh.getDataRange().getValues();
   if (values.length <= 1) return [];
-  const headers = values.shift();
+  const headers = values.shift().map(function (h) { return String(h || '').trim(); });
   return values
     .filter(function (r) { return r.some(function (v) { return v !== ''; }); })
     .map(function (r) { return rowToObject(headers, r); });
 }
 
-function objectToRow(name, obj) {
-  return SHEETS[name].map(function (h) {
-    return obj[h] === undefined || obj[h] === null ? '' : String(obj[h]);
+function objectToRow(headers, obj, existingRow) {
+  return headers.map(function (h, idx) {
+    var key = String(h || '').trim();
+    if (key && obj[key] !== undefined && obj[key] !== null) {
+      return String(obj[key]);
+    }
+    if (existingRow && idx < existingRow.length && existingRow[idx] !== undefined && existingRow[idx] !== null) {
+      return existingRow[idx];
+    }
+    return '';
   });
 }
 
 function appendObject(name, obj) {
   const sh = ensureSheet(name);
+  const headers = getSheetHeaders(sh, name);
   const row = sh.getLastRow() + 1;
-  sh.getRange(row, 1, 1, SHEETS[name].length).setValues([objectToRow(name, obj)]);
+  sh.getRange(row, 1, 1, headers.length).setValues([objectToRow(headers, obj, null)]);
 }
 
 function locateRow(name, key, value) {
   const sh = ensureSheet(name);
   const data = sh.getDataRange().getValues();
   if (data.length <= 1) return null;
-  const headers = data[0];
+  const headers = data[0].map(function (h) { return String(h || '').trim(); });
   const idx = headers.indexOf(key);
   if (idx === -1) return null;
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][idx]) === String(value)) {
-      return { row: i + 1, obj: rowToObject(headers, data[i]) };
+      return { row: i + 1, headers: headers, rawRow: data[i], obj: rowToObject(headers, data[i]) };
     }
   }
   return null;
@@ -370,8 +389,8 @@ function doPost(e) {
         created_at: existing.obj.created_at || nowUpdate,
         updated_at: nowUpdate
       });
-      sh.getRange(existing.row, 1, 1, SHEETS['Event Registrations'].length)
-        .setValues([objectToRow('Event Registrations', updated)]);
+      sh.getRange(existing.row, 1, 1, existing.headers.length)
+        .setValues([objectToRow(existing.headers, updated, existing.rawRow)]);
       return respond(true, updated);
     }
 
