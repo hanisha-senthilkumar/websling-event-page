@@ -4,7 +4,7 @@ export const SECTIONS = ['A', 'B', 'C', 'D'];
 export const GENDERS = ['Male', 'Female'];
 
 export const COMMON_SCHEDULE = {
-  date: '29.12.2026',
+  date: '30.12.2026',
   timing: '9:30 a.m. - 4:00 p.m.',
   venue: 'F Block',
 };

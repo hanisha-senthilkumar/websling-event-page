@@ -50,7 +50,7 @@ export default function LandingPage({ user, onAuth, initialModalMode = null }) {
               <p className="overview-text">
                 Engineered by the Department of Computer Science &amp; Engineering (CSE-B), WebSling
                 2026 brings together AI prompt builders, web squads, and ML innovators on{' '}
-                <strong>29.12.2026</strong> at <strong>F Block</strong>.
+                <strong>30.12.2026</strong> at <strong>F Block</strong>.
               </p>
               <p className="overview-text">
                 Create your account or log in to explore ZERO SHOT, SPEC TELEPATHY, and AUTO OPS,
@@ -67,7 +67,7 @@ export default function LandingPage({ user, onAuth, initialModalMode = null }) {
                   <span>Members / Squad</span>
                 </div>
                 <div className="overview-stat-card">
-                  <strong className="stat-white">29 Dec</strong>
+                  <strong className="stat-white">30 Dec</strong>
                   <span>F Block Arena</span>
                 </div>
               </div>
@@ -114,7 +114,7 @@ export default function LandingPage({ user, onAuth, initialModalMode = null }) {
                   {'\n  '}
                   <span className="tok-key">"date"</span>
                   <span className="tok-punct">: </span>
-                  <span className="tok-str">"29.12.2026"</span>
+                  <span className="tok-str">"30.12.2026"</span>
                   <span className="tok-punct">,</span>
                   {'\n  '}
                   <span className="tok-key">"venue"</span>
