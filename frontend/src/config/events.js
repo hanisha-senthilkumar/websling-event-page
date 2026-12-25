@@ -25,6 +25,7 @@ export const EVENTS_CONFIG = [
     date: COMMON_SCHEDULE.date,
     timing: COMMON_SCHEDULE.timing,
     venue: COMMON_SCHEDULE.venue,
+    registrationClosed: true,
   },
   {
     id: 'auto-ops',

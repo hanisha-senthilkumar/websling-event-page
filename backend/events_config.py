@@ -36,6 +36,7 @@ EVENTS = [
         "date": COMMON_SCHEDULE["date"],
         "timing": COMMON_SCHEDULE["timing"],
         "venue": COMMON_SCHEDULE["venue"],
+        "registration_closed": True,
         "coordinators": [
             {"name": "Harshana S", "phone": "+91 93426 73763", "tel": "+919342673763"},
             {"name": "Isack John R", "phone": "+91 95850 73076", "tel": "+919585073076"},
@@ -76,6 +77,7 @@ def public_event_payload(event: dict, registration: dict | None = None) -> dict:
         "timing": event["timing"],
         "venue": event["venue"],
         "coming_soon": bool(event.get("coming_soon")),
+        "registration_closed": bool(event.get("registration_closed")),
         "announcement": event.get("announcement", ""),
         "registered": bool(registration),
         "registration_id": registration.get("registration_id") if registration else None,

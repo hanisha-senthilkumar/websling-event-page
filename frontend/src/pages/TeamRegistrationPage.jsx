@@ -253,6 +253,11 @@ export default function TeamRegistrationPage({ user: userProp, onLogout: onLogou
     }
 
     if (knownUnregistered) {
+      if (eventMeta.registrationClosed) {
+        toast.info(`Registration for ${eventMeta.name} is closed.`);
+        navigate('/events', { replace: true });
+        return undefined;
+      }
       setExisting(null);
       setLead((prev) => ({ ...prev, email: user?.email || prev.email }));
       setLoading(false);
@@ -295,6 +300,11 @@ export default function TeamRegistrationPage({ user: userProp, onLogout: onLogou
       .catch((err) => {
         if (!active) return;
         if (err?.status === 404) {
+          if (eventMeta.registrationClosed) {
+            toast.info(`Registration for ${eventMeta.name} is closed.`);
+            navigate('/events', { replace: true });
+            return;
+          }
           setExisting(null);
           setLead((prev) => ({ ...prev, email: user?.email || prev.email }));
         } else {

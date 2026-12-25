@@ -130,6 +130,8 @@ def create_registration(event_id: str):
         return fail("Event not found.", 404)
     if event.get("coming_soon"):
         return fail("Registration for ZERO SHOT will be announced soon.", 403)
+    if event.get("registration_closed"):
+        return fail(f"Registration for {event['name']} is closed.", 403)
 
     user_id = session["user_id"]
     user_email = _resolve_session_email(user_id)

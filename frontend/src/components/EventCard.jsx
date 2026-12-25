@@ -24,6 +24,7 @@ export default function EventCard({ event, statusLoading = false }) {
   const floatClass = FLOAT_CLASSES[event.id] || 'float-card-1';
   const isBlackTheme = event.id === 'spec-telepathy';
   const isComingSoon = Boolean(event.coming_soon || event.comingSoon);
+  const isClosed = Boolean(event.registration_closed || event.registrationClosed);
   const targetRoute = `/events/${event.id}/register`;
 
   return (
@@ -135,6 +136,21 @@ export default function EventCard({ event, statusLoading = false }) {
                   <span className="spinner" aria-hidden="true" />
                   <span>Checking status…</span>
                 </button>
+              ) : isClosed ? (
+                <>
+                  <span className="registration-closed-badge" role="status">
+                    Registration Closed
+                  </span>
+                  {event.registered && (
+                    <Link
+                      className={`button ${isBlackTheme ? 'dark-btn' : 'primary'}`}
+                      to={targetRoute}
+                    >
+                      <span>View / Edit Team</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                </>
               ) : (
                 <Link
                   className={`button ${isBlackTheme ? 'dark-btn' : 'primary'}`}
